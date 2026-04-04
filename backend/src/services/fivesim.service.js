@@ -160,8 +160,11 @@ async function getServices() {
         services.add(serviceCode);
       }
     }
-    // Convert to array of service objects
-    const result = Array.from(services).map(code => ({ code, name: code }));
+    // Convert to array of service objects with proper naming
+    const result = Array.from(services).map(code => ({ 
+      code, 
+      name: code.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) 
+    }));
     return result;
   } catch (err) {
     console.error('[5sim] Get services failed:', err.message);

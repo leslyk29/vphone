@@ -35,21 +35,32 @@ export default function Admin() {
   const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      adminAPI.getStats(),
-      adminAPI.getUsers(),
-      adminAPI.getDeposits(),
-      adminAPI.getSettings(),
-      adminAPI.getAllCountries(),
-      adminAPI.getAllServices(),
-    ]).then(([s, u, d, st, c, sv]) => {
-      setStats(s.data);
-      setUsers(u.data.users);
-      setDeposits(d.data.transactions);
-      setSettings(st.data);
-      setCountries(c.data);
-      setServices(sv.data);
-    }).finally(() => setLoading(false));
+    const loadData = async () => {
+      try {
+        const [s, u, d, st, c, sv] = await Promise.all([
+          adminAPI.getStats().catch(e => { console.error('Stats error:', e); return { data: {} }; }),
+          adminAPI.getUsers().catch(e => { console.error('Users error:', e); return { data: { users: [] } }; }),
+          adminAPI.getDeposits().catch(e => { console.error('Deposits error:', e); return { data: { transactions: [] } }; }),
+          adminAPI.getSettings().catch(e => { console.error('Settings error:', e); return { data: {} }; }),
+          adminAPI.getAllCountries().catch(e => { console.error('Countries error:', e); return { data: [] }; }),
+          adminAPI.getAllServices().catch(e => { console.error('Services error:', e); return { data: [] }; }),
+        ]);
+        
+        setStats(s.data);
+        setUsers(u.data.users || []);
+        setDeposits(d.data.transactions || []);
+        setSettings(st.data);
+        setCountries(c.data || []);
+        setServices(sv.data || []);
+      } catch (err) {
+        console.error('Failed to load admin data:', err);
+        setMsg('Error loading data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadData();
   }, []);
 
   const handleSaveSettings = async () => {
