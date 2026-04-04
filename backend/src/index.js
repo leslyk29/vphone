@@ -21,10 +21,25 @@ const allowedOrigins = [
   process.env.FRONTEND_URL,
   'https://vphone-psi.vercel.app',
   'https://vphone.vercel.app',
-].filter(Boolean); // Remove undefined values
+];
 
+// Add regex pattern to allow all Vercel preview URLs (*.vercel.app)
 app.use(cors({ 
-  origin: allowedOrigins,
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    // Check if origin is in allowed list
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    
+    // Allow all Vercel deployment URLs
+    if (origin.includes('vercel.app')) return callback(null, true);
+    
+    // Allow localhost variants
+    if (origin.includes('localhost') || origin.includes('127.0.0.1')) return callback(null, true);
+    
+    callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
