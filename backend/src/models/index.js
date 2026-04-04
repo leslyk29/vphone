@@ -5,9 +5,30 @@ require('dotenv').config();
 
 // Support both file-based SQLite and server-based databases
 const getSequelizeConfig = () => {
+  // On Render/production, always use MySQL
+  const isProduction = process.env.NODE_ENV === 'production';
   const dbDialect = (process.env.DB_DIALECT || 'mysql').toLowerCase();
   
+  // Force MySQL if in production or if we have MySQL credentials
+  if (isProduction || process.env.DB_HOST) {
+    console.log('🗄️ Using MySQL database');
+    return new Sequelize(
+      process.env.DB_NAME || 'vphone',
+      process.env.DB_USER || 'avnadmin',
+      process.env.DB_PASSWORD,
+      {
+        host: process.env.DB_HOST,
+        port: parseInt(process.env.DB_PORT) || 3306,
+        dialect: 'mysql',
+        logging: false,
+        pool: { max: 10, min: 0, acquire: 30000, idle: 10000 },
+      }
+    );
+  }
+  
+  // Development: use SQLite if DB_DIALECT is explicitly set to sqlite
   if (dbDialect === 'sqlite') {
+    console.log('🗄️ Using SQLite database');
     return new Sequelize({
       dialect: 'sqlite',
       storage: path.join(__dirname, '../../vphone.db'),
@@ -15,7 +36,8 @@ const getSequelizeConfig = () => {
     });
   }
   
-  // Default to MySQL for production (Aiven)
+  // Default fallback to MySQL
+  console.log('🗄️ Using MySQL database (default)');
   return new Sequelize(
     process.env.DB_NAME || 'vphone',
     process.env.DB_USER || 'avnadmin',
